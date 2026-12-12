@@ -13,6 +13,7 @@ import { ArrowLeft, Plus, Trash2, CircleDollarSign, Printer } from "lucide-react
 import { toast } from "sonner";
 import { money, fmtDate } from "@/lib/format";
 import { statusTone } from "@/lib/status-styles";
+import { useOrgBranding } from "@/lib/use-org-branding";
 
 export const Route = createFileRoute("/_authenticated/invoices/$invoiceId")({
   component: InvoiceDetailPage,
@@ -35,6 +36,7 @@ interface PaymentLink {
 function InvoiceDetailPage() {
   const { invoiceId } = Route.useParams();
   const { currentOrg } = useOrg();
+  const branding = useOrgBranding();
   const { user } = useAuth();
   const navigate = useNavigate();
   const [inv, setInv] = useState<Invoice | null>(null);
@@ -87,11 +89,19 @@ function InvoiceDetailPage() {
       </Link>
 
       {/* Print-only branded header */}
-      <div className="print-only mb-8 pb-6 border-b-2 border-foreground/80">
+      <div
+        className="print-only mb-8 pb-6 border-b-2 border-foreground/80"
+        style={branding.brand_color ? { borderColor: branding.brand_color } : undefined}
+      >
         <div className="flex items-start justify-between">
-          <div>
-            <div className="text-2xl font-bold tracking-tight">{currentOrg?.name ?? "Invoice"}</div>
-            <div className="text-xs text-muted-foreground mt-1">{currentOrg?.country} · {currentOrg?.currency}</div>
+          <div className="flex items-center gap-4">
+            {branding.logo_url && <img src={branding.logo_url} alt="" className="h-14 max-w-40 object-contain" />}
+            <div>
+              <div className="text-2xl font-bold tracking-tight" style={branding.brand_color ? { color: branding.brand_color } : undefined}>
+                {currentOrg?.name ?? "Invoice"}
+              </div>
+              <div className="text-xs text-muted-foreground mt-1">{currentOrg?.country} · {currentOrg?.currency}</div>
+            </div>
           </div>
           <div className="text-right">
             <div className="text-[10px] uppercase tracking-widest text-muted-foreground">Invoice</div>
@@ -202,6 +212,12 @@ function InvoiceDetailPage() {
         <div className="mt-6">
           <h2 className="font-bold text-sm mb-2 uppercase tracking-wider text-muted-foreground">Notes</h2>
           <p className="text-sm whitespace-pre-wrap">{inv.notes}</p>
+        </div>
+      )}
+
+      {branding.invoice_footer && (
+        <div className="mt-10 pt-4 border-t border-border text-xs text-muted-foreground whitespace-pre-wrap text-center">
+          {branding.invoice_footer}
         </div>
       )}
     </div>

@@ -6,9 +6,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { money, fmtDate, todayISO } from "@/lib/format";
 import { statusTone } from "@/lib/status-styles";
 import { computeDashboardKpis, type DashboardKpis } from "@/lib/kpis";
+import { pageTitle } from "@/lib/brand";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
-  head: () => ({ meta: [{ title: "Dashboard — Equity.AI" }] }),
+  head: () => ({ meta: [{ title: pageTitle("Dashboard") }] }),
   component: Dashboard,
 });
 

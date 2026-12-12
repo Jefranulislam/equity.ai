@@ -6,6 +6,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/contexts/auth-context";
 import { OrgProvider } from "@/contexts/org-context";
 import appCss from "../styles.css?url";
+import { APP_NAME, APP_TAGLINE } from "@/lib/brand";
 
 function NotFoundComponent() {
   return (
@@ -41,7 +42,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Equity.AI — AI-powered ERP & accounting" },
+      { title: `${APP_NAME} — ${APP_TAGLINE}` },
       { name: "description", content: "Unified invoicing, accounting, inventory, expenses, and compliance powered by AI." },
     ],
     links: [

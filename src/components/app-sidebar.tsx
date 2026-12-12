@@ -24,6 +24,8 @@ import {
 import { useAuth } from "@/contexts/auth-context";
 import { useOrg } from "@/contexts/org-context";
 import { useNavigate } from "@tanstack/react-router";
+import { BrandMark } from "@/components/brand-mark";
+import { useOrgBranding } from "@/lib/use-org-branding";
 
 const NAV = [
   { label: "Dashboard", to: "/dashboard", icon: LayoutDashboard },
@@ -50,6 +52,7 @@ export function AppSidebar({ open = false, onClose }: { open?: boolean; onClose?
   const path = useRouterState({ select: (s) => s.location.pathname });
   const { signOut, user } = useAuth();
   const { currentOrg } = useOrg();
+  const branding = useOrgBranding();
   const navigate = useNavigate();
 
   const logout = async () => {
@@ -60,12 +63,7 @@ export function AppSidebar({ open = false, onClose }: { open?: boolean; onClose?
   const content = (
     <>
       <div className="p-6 pb-4">
-        <div className="flex items-center gap-2">
-          <div className="size-6 bg-accent rounded flex items-center justify-center">
-            <div className="size-2.5 bg-white rounded-full" />
-          </div>
-          <span className="font-bold tracking-tight text-base">EQUITY.AI</span>
-        </div>
+        <BrandMark />
       </div>
 
       <nav className="px-4 space-y-0.5 flex-1 overflow-y-auto">
@@ -106,9 +104,16 @@ export function AppSidebar({ open = false, onClose }: { open?: boolean; onClose?
 
       <div className="p-3 border-t border-border">
         <div className="flex items-center gap-3 p-2 rounded-lg">
-          <div className="size-8 rounded-full bg-muted flex items-center justify-center text-[11px] font-bold uppercase">
-            {(currentOrg?.name ?? user?.email ?? "?").slice(0, 2)}
-          </div>
+          {branding.logo_url ? (
+            <img src={branding.logo_url} alt="" className="size-8 rounded-full object-contain bg-white border border-border shrink-0" />
+          ) : (
+            <div
+              className="size-8 rounded-full bg-muted flex items-center justify-center text-[11px] font-bold uppercase shrink-0"
+              style={branding.brand_color ? { backgroundColor: branding.brand_color, color: "#fff" } : undefined}
+            >
+              {(currentOrg?.name ?? user?.email ?? "?").slice(0, 2)}
+            </div>
+          )}
           <div className="overflow-hidden flex-1 min-w-0">
             <div className="font-medium truncate">{currentOrg?.name ?? "No workspace"}</div>
             <div className="text-[11px] text-muted-foreground truncate">{user?.email}</div>

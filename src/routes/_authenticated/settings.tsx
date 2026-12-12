@@ -11,6 +11,8 @@ import {
   Key,
   EyeOff,
   Eye,
+  Palette,
+  Upload,
 } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import { useOrg } from "@/contexts/org-context";
@@ -18,13 +20,16 @@ import { useOrgRole } from "@/lib/use-org-role";
 import { joinById } from "@/lib/relations";
 import { supabase } from "@/integrations/supabase/client";
 import { fmtDate } from "@/lib/format";
+import { useQueryClient } from "@tanstack/react-query";
+import { APP_NAME, BRANDING_LOGO_TYPES, isHexColor, normaliseBranding, pageTitle, validateLogoFile } from "@/lib/brand";
+import { orgBrandingKey } from "@/lib/use-org-branding";
 
 export const Route = createFileRoute("/_authenticated/settings")({
-  head: () => ({ meta: [{ title: "Settings — Equity.AI" }] }),
+  head: () => ({ meta: [{ title: pageTitle("Settings") }] }),
   component: Settings,
 });
 
-type Tab = "workspace" | "profile" | "team" | "ai";
+type Tab = "workspace" | "branding" | "profile" | "team" | "ai";
 
 const ROLES = ["owner", "admin", "accountant", "sales", "inventory", "viewer"] as const;
 type Role = (typeof ROLES)[number];
@@ -47,10 +52,11 @@ function Settings() {
         <p className="text-muted-foreground">Workspace, profile, and team access</p>
       </div>
 
-      <div className="flex gap-1 border-b border-border mb-8">
+      <div className="flex gap-1 border-b border-border mb-8 overflow-x-auto">
         {(
           [
             { id: "workspace", label: "Workspace", icon: Building2 },
+            { id: "branding", label: "Branding", icon: Palette },
             { id: "profile", label: "Profile", icon: UserIcon },
             { id: "team", label: "Team", icon: Users },
             { id: "ai", label: "AI", icon: Sparkles },
@@ -72,6 +78,7 @@ function Settings() {
       </div>
 
       {tab === "workspace" && <WorkspacePanel />}
+      {tab === "branding" && <BrandingPanel />}
       {tab === "profile" && <ProfilePanel />}
       {tab === "team" && <TeamPanel />}
       {tab === "ai" && <AiPanel />}
@@ -172,6 +179,176 @@ function WorkspacePanel() {
         {msg && <span className="text-xs text-muted-foreground">{msg}</span>}
       </div>
     </Card>
+  );
+}
+
+/* ───── Branding (no-code, per workspace) ───── */
+function BrandingPanel() {
+  const { currentOrg } = useOrg();
+  const { isAdmin } = useOrgRole();
+  const qc = useQueryClient();
+  const [form, setForm] = useState({ logo_url: "", brand_color: "", invoice_footer: "" });
+  const [available, setAvailable] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!currentOrg) return;
+    supabase
+      .from("organizations")
+      .select("logo_url,brand_color,invoice_footer")
+      .eq("id", currentOrg.id)
+      .single()
+      .then(({ data, error }) => {
+        // Column missing = branding migration not applied on this database yet.
+        if (error) return setAvailable(false);
+        setAvailable(true);
+        setForm({
+          logo_url: data?.logo_url ?? "",
+          brand_color: data?.brand_color ?? "",
+          invoice_footer: data?.invoice_footer ?? "",
+        });
+      });
+  }, [currentOrg]);
+
+  const upload = async (file: File) => {
+    if (!currentOrg) return;
+    const problem = validateLogoFile(file);
+    if (problem) return setMsg(problem);
+    setUploading(true);
+    setMsg(null);
+    const ext = file.name.split(".").pop()?.toLowerCase() || "png";
+    const path = `${currentOrg.id}/logo-${Date.now()}.${ext}`;
+    const { error } = await supabase.storage.from("branding").upload(path, file, { contentType: file.type, upsert: true });
+    setUploading(false);
+    if (error) return setMsg(error.message);
+    const { data } = supabase.storage.from("branding").getPublicUrl(path);
+    setForm((f) => ({ ...f, logo_url: data.publicUrl }));
+    setMsg("Logo uploaded — click Save to apply it.");
+  };
+
+  const save = async () => {
+    if (!currentOrg || !isAdmin) return;
+    if (form.brand_color.trim() && !isHexColor(form.brand_color.trim())) {
+      return setMsg("Brand colour must be a hex value like #2E5CF6.");
+    }
+    setSaving(true);
+    setMsg(null);
+    const { error } = await supabase
+      .from("organizations")
+      .update(normaliseBranding(form))
+      .eq("id", currentOrg.id);
+    setSaving(false);
+    if (error) return setMsg(error.message);
+    await qc.invalidateQueries({ queryKey: orgBrandingKey(currentOrg.id) });
+    setMsg("Saved");
+    setTimeout(() => setMsg(null), 2000);
+  };
+
+  if (!currentOrg) return <Empty>No workspace selected.</Empty>;
+  if (!available)
+    return (
+      <Empty>
+        Branding needs the <code>20261210000000_workspace_branding.sql</code> migration. Run{" "}
+        <code>database/upgrade-1.0.7.sql</code> in the Supabase SQL Editor, then reload.
+      </Empty>
+    );
+
+  const colorOk = !form.brand_color || isHexColor(form.brand_color);
+
+  return (
+    <div className="space-y-6">
+      <Card
+        title="Workspace branding"
+        subtitle={
+          isAdmin
+            ? "Your logo, colour and footer appear in the sidebar and on printed / PDF invoices. No code needed."
+            : "Read-only — only owners and admins can change branding"
+        }
+      >
+        <fieldset disabled={!isAdmin} className="grid grid-cols-1 md:grid-cols-2 gap-5 disabled:opacity-70">
+          <Field label="Logo">
+            <div className="flex items-center gap-3">
+              <div className="size-16 rounded-lg border border-border bg-white grid place-items-center overflow-hidden shrink-0">
+                {form.logo_url ? (
+                  <img src={form.logo_url} alt="Workspace logo" className="max-h-full max-w-full object-contain" />
+                ) : (
+                  <span className="text-[10px] text-muted-foreground">No logo</span>
+                )}
+              </div>
+              <div className="flex flex-col gap-2">
+                <label className="px-3 py-1.5 border border-border rounded-md text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer hover:bg-muted w-fit">
+                  {uploading ? <Loader2 className="size-3.5 animate-spin" /> : <Upload className="size-3.5" />}
+                  Upload image
+                  <input
+                    type="file"
+                    accept={BRANDING_LOGO_TYPES.join(",")}
+                    className="sr-only"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) upload(f);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+                {form.logo_url && (
+                  <button type="button" onClick={() => setForm({ ...form, logo_url: "" })} className="text-xs text-muted-foreground hover:text-destructive text-left">
+                    Remove logo
+                  </button>
+                )}
+                <span className="text-[11px] text-muted-foreground">PNG, JPG, SVG or WebP · max 1 MB</span>
+              </div>
+            </div>
+          </Field>
+          <Field label="Brand colour">
+            <div className="flex items-center gap-2">
+              <input
+                type="color"
+                value={colorOk && form.brand_color ? form.brand_color : "#2E5CF6"}
+                onChange={(e) => setForm({ ...form, brand_color: e.target.value.toUpperCase() })}
+                className="h-9 w-12 rounded border border-border bg-background p-0.5"
+                aria-label="Pick brand colour"
+              />
+              <input
+                value={form.brand_color}
+                onChange={(e) => setForm({ ...form, brand_color: e.target.value })}
+                placeholder="#2E5CF6"
+                maxLength={7}
+                className={`${inputCls} font-mono ${colorOk ? "" : "border-destructive"}`}
+              />
+            </div>
+          </Field>
+          <div className="md:col-span-2">
+            <Field label="Invoice footer">
+              <textarea
+                value={form.invoice_footer}
+                onChange={(e) => setForm({ ...form, invoice_footer: e.target.value })}
+                maxLength={500}
+                rows={3}
+                placeholder="Bank details, payment terms, registration number, thank-you note…"
+                className={inputCls}
+              />
+            </Field>
+          </div>
+        </fieldset>
+        <div className="flex items-center gap-3 mt-6">
+          <button
+            onClick={save}
+            disabled={saving || !isAdmin || !colorOk}
+            className="px-4 py-2 bg-accent text-accent-foreground rounded-md font-medium text-sm flex items-center gap-2 hover:opacity-90 transition-opacity disabled:opacity-50"
+          >
+            {saving ? <Loader2 className="size-3.5 animate-spin" /> : <Save className="size-3.5" />}
+            Save branding
+          </button>
+          {msg && <span className="text-xs text-muted-foreground">{msg}</span>}
+        </div>
+      </Card>
+      <p className="text-xs text-muted-foreground">
+        The product name shown on the login page and browser tab ({APP_NAME}) is set by whoever deploys the app, using{" "}
+        <code>VITE_APP_NAME</code> / <code>VITE_APP_LOGO_URL</code> in <code>.env</code> — see HowToSetup.md → Branding.
+      </p>
+    </div>
   );
 }
 

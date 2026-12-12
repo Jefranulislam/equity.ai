@@ -18,7 +18,9 @@ import {
 } from "@/components/ai-elements/prompt-input";
 import { Shimmer } from "@/components/ai-elements/shimmer";
 import { Badge } from "@/components/ui/badge";
-import { ChevronDown, Wrench } from "lucide-react";
+import { ChevronDown, Wrench, PlugZap, KeyRound, Loader2 } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { probeFreya, type FreyaStatus } from "@/lib/freya-status";
 import { toast } from "sonner";
 import freyaLogo from "@/assets/freya.png";
 
@@ -38,6 +40,21 @@ function AgentPage() {
   const { currentOrg } = useOrg();
   const [token, setToken] = useState<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const [freya, setFreya] = useState<FreyaStatus>("checking");
+
+  // Probe once: is there an /api/chat server route, and is an AI key configured?
+  useEffect(() => {
+    let alive = true;
+    supabase.auth.getUser().then(async ({ data }) => {
+      const meta = (data.user?.user_metadata ?? {}) as Record<string, unknown>;
+      const userKey = typeof meta.openrouter_api_key === "string" && meta.openrouter_api_key.length > 0;
+      const status = await probeFreya(userKey);
+      if (alive) setFreya(status);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setToken(data.session?.access_token ?? null));
@@ -78,23 +95,28 @@ function AgentPage() {
     onError: (error: Error | { message?: string }) => {
       const msg =
         typeof error?.message === "string" ? error.message : "Freya could not be reached.";
-      toast.error(
-        /404|not found|failed to fetch/i.test(msg)
-          ? "Freya needs a server deployment (HowToSetup targets A–C). AI chat is unavailable on static hosting."
-          : msg,
-      );
+      if (/404|405|not found|failed to fetch|unexpected token/i.test(msg)) {
+        setFreya("unavailable");
+        return;
+      }
+      if (/no ai key configured/i.test(msg)) {
+        setFreya("not-configured");
+        return;
+      }
+      toast.error(msg);
     },
   });
 
   const [input, setInput] = useState("");
   const isBusy = status === "submitted" || status === "streaming";
+  const ready = freya === "ready";
 
   useEffect(() => {
     textareaRef.current?.focus();
   }, [status]);
 
   const submit = (text: string) => {
-    if (!text.trim() || isBusy || !currentOrg) return;
+    if (!text.trim() || isBusy || !currentOrg || !ready) return;
     sendMessage({ text: text.trim() });
     setInput("");
   };
@@ -118,7 +140,9 @@ function AgentPage() {
 
       <Conversation className="flex-1">
         <ConversationContent className="max-w-3xl mx-auto w-full">
-          {messages.length === 0 && (
+          {freya !== "ready" && <FreyaStatusPanel status={freya} />}
+
+          {ready && messages.length === 0 && (
             <div className="flex flex-col items-center text-center py-16">
               <img src={freyaLogo} alt="" width={80} height={80} className="mb-4 opacity-80" />
               <h2 className="text-2xl font-bold tracking-tight mb-2">Ask Freya anything.</h2>
@@ -229,17 +253,67 @@ function AgentPage() {
             ref={textareaRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask about revenue, AR/AP, tax, inventory…"
-            disabled={!currentOrg}
+            placeholder={ready ? "Ask about revenue, AR/AP, tax, inventory…" : "Freya is not available on this deployment"}
+            disabled={!currentOrg || !ready}
           />
           <PromptInputFooter className="justify-end">
-            <PromptInputSubmit status={status} disabled={!input.trim() || isBusy || !currentOrg} />
+            <PromptInputSubmit status={status} disabled={!input.trim() || isBusy || !currentOrg || !ready} />
           </PromptInputFooter>
         </PromptInput>
         <p className="text-[10px] text-muted-foreground mt-2 text-center">
           Freya reads your live ledger. Verify before acting on outputs.
         </p>
       </div>
+    </div>
+  );
+}
+
+function FreyaStatusPanel({ status }: { status: Exclude<FreyaStatus, "ready"> }) {
+  if (status === "checking") {
+    return (
+      <div className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground">
+        <Loader2 className="size-4 animate-spin" /> Checking whether Freya is available…
+      </div>
+    );
+  }
+  const unavailable = status === "unavailable";
+  return (
+    <div className="max-w-xl mx-auto my-10 rounded-xl border border-border bg-card p-6 text-left">
+      <div className="flex items-center gap-2 mb-2">
+        {unavailable ? <PlugZap className="size-5 text-warning" /> : <KeyRound className="size-5 text-warning" />}
+        <h2 className="text-lg font-semibold tracking-tight">
+          {unavailable ? "Freya is not available on this deployment" : "Freya is not configured yet"}
+        </h2>
+      </div>
+      {unavailable ? (
+        <div className="space-y-2 text-sm text-muted-foreground">
+          <p>
+            This site runs as a <strong>static build</strong> (no server), so the AI chat endpoint{" "}
+            <code className="text-xs">/api/chat</code> does not exist here. Every other module works normally.
+          </p>
+          <p>
+            To enable Freya, deploy the server build (<code className="text-xs">bun run build:worker</code>) with
+            Target A (VPS), B (Docker) or C (Cloudflare) in <strong>HowToSetup.md</strong>, then add an AI key.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-3 text-sm text-muted-foreground">
+          <p>The chat server is running, but no AI key is set. Choose one:</p>
+          <ul className="list-disc pl-5 space-y-1">
+            <li>
+              Add your own OpenRouter key in{" "}
+              <Link to="/settings" className="text-accent underline underline-offset-2">
+                Settings → AI
+              </Link>{" "}
+              (per user, no server change), or
+            </li>
+            <li>
+              Set <code className="text-xs">AI_API_KEY</code> (and optionally <code className="text-xs">AI_BASE_URL</code>,{" "}
+              <code className="text-xs">AI_MODEL</code>) on the server and restart it.
+            </li>
+          </ul>
+        </div>
+      )}
     </div>
   );
 }

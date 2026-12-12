@@ -22,6 +22,7 @@ import accountingShot from "@/assets/landing/app-accounting.png";
 import complianceShot from "@/assets/landing/app-compliance.png";
 import settingsShot from "@/assets/landing/app-settings.png";
 import freyaShot from "@/assets/landing/app-freya.png";
+import { APP_LOGO_URL, APP_NAME } from "@/lib/brand";
 
 /* ══════════════════════════════════════════════════════════ design tokens ═══ */
 
@@ -186,10 +187,10 @@ function Nav() {
     >
       <Section>
         <nav className="flex h-16 items-center justify-between">
-          <Link to="/" className="flex items-center gap-2.5" aria-label="Equity.AI home">
+          <Link to="/" className="flex items-center gap-2.5" aria-label={`${APP_NAME} home`}>
             <LogoMark />
             <span className="font-extrabold tracking-tight text-[17px]" style={{ color: INK }}>
-              EQUITY<span className="text-[#2E5CF6]">.AI</span>
+              {APP_NAME}
             </span>
           </Link>
           <div className="hidden lg:flex items-center gap-8 text-sm font-medium text-[#3D485E]">
@@ -223,6 +224,9 @@ function Nav() {
 }
 
 function LogoMark() {
+  if (APP_LOGO_URL) {
+    return <img src={APP_LOGO_URL} alt="" aria-hidden className="size-8 rounded-[10px] object-contain" />;
+  }
   return (
     <span
       className="inline-flex size-8 items-center justify-center rounded-[10px] bg-[#0B1220]"
@@ -311,7 +315,7 @@ function Hero() {
             </div>
             <img
               src={heroShot}
-              alt="Equity.AI dashboard — revenue, receivables, payables and invoice volume at a glance"
+              alt={`${APP_NAME} dashboard — revenue, receivables, payables and invoice volume at a glance`}
               className="block w-220 rounded-lg"
               loading="eager"
             />
@@ -539,7 +543,7 @@ function Modules() {
           <div className="rv group relative overflow-hidden rounded-2xl border border-[#E5E9F0] bg-white p-2 shadow-[0_30px_70px_-30px_rgba(15,30,70,0.25)] lg:col-span-8">
             <img
               src={heroShot}
-              alt="Equity.AI overview dashboard"
+              alt={`${APP_NAME} overview dashboard`}
               className="block w-full rounded-lg transition-transform duration-700 group-hover:scale-[1.015]"
               loading="lazy"
             />
@@ -719,7 +723,7 @@ function Freya() {
           <div className="relative rounded-2xl border h-96 border-white/12 bg-white/[0.04] p-2 shadow-[0_50px_120px_-40px_rgba(0,20,80,0.7)]">
             <img
               src={freyaShot}
-              alt="Freya AI analyst answering grounded finance questions inside Equity.AI"
+              alt={`Freya AI analyst answering grounded finance questions inside ${APP_NAME}`}
               className="block w-full h-full rounded-xl"
               loading="lazy"
             />
@@ -1007,10 +1011,10 @@ function Pricing() {
 const FAQS = [
   {
     q: "Is the live demo really the full application?",
-    a: "Yes. One click signs you into Equity.AI with a seeded workspace — Acme Trading Co. — containing ten months of invoices, payments, expenses, vendor bills, quotes, purchase orders and journals. You can open dashboards, run reports, ask Freya, edit documents, everything a paying user can do.",
+    a: "Yes. One click signs you into " + APP_NAME + " with a seeded workspace — Acme Trading Co. — containing ten months of invoices, payments, expenses, vendor bills, quotes, purchase orders and journals. You can open dashboards, run reports, ask Freya, edit documents, everything a paying user can do.",
   },
   {
-    q: "Is Equity.AI actually free?",
+    q: `Is ${APP_NAME} actually free?`,
     a: "Right now, yes — every module is $0 while we're in beta. We use the period to refine the product with real ledgers. You will always be told, with notice, before anything changes.",
   },
   {
@@ -1114,7 +1118,7 @@ function ClosingAndFooter() {
             <div className="flex items-center gap-2.5">
               <LogoMark />
               <span className="font-extrabold tracking-tight text-[16px]" style={{ color: INK }}>
-                EQUITY<span className="text-[#2E5CF6]">.AI</span>
+                {APP_NAME}
               </span>
             </div>
             <p className="mt-4 max-w-[34ch] text-[13.5px] leading-relaxed text-[#5B6578]">
@@ -1164,7 +1168,7 @@ function ClosingAndFooter() {
         </Section>
         <Section>
           <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-[#F0F3F8] pt-6 font-mono text-[11px] uppercase tracking-[0.14em] text-[#9AA5B5]">
-            <span>© {new Date().getFullYear()} Equity.AI — free during beta</span>
+            <span>© {new Date().getFullYear()} {APP_NAME} — free during beta</span>
             <span>Double-entry · RLS-first · Trigger-audited</span>
           </div>
         </Section>

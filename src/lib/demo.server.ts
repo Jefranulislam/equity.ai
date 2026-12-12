@@ -8,6 +8,7 @@
 // (auto-posting, tax recompute, numbering, low-stock) fires exactly as in prod.
 
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { seedDemoDocuments } from "@/lib/demo-documents.server";
 
 // Server-only: the demo password is read from the environment, never from source.
 // The email is not a secret; the password has NO fallback (see demoPassword()).
@@ -121,7 +122,12 @@ async function ensureDemoWorkspace(userId: string): Promise<DemoWorkspaceResult>
     ["name", DEMO_ORG_NAME],
     ["created_by", userId],
   ]);
-  if (orgs.length > 0) return { orgId: String(orgs[0].id), seeded: false }; // idempotent skip
+  if (orgs.length > 0) {
+    // Existing workspace: top up / refresh the document set (idempotent).
+    const orgId = String(orgs[0].id);
+    await seedDemoDocuments(orgId, userId);
+    return { orgId, seeded: false };
+  }
 
   const org = await insertOne("organizations", {
     name: DEMO_ORG_NAME,
@@ -546,7 +552,7 @@ async function ensureDemoWorkspace(userId: string): Promise<DemoWorkspaceResult>
         position: 1,
         description: "A4 Copy Paper (500 sh)",
         product_id: pPaper,
-        quantity: 30,
+        quantity: 25 + 5 * i,
         unit_price: 2.6,
         tax_rate: 7.5,
       },
@@ -556,7 +562,7 @@ async function ensureDemoWorkspace(userId: string): Promise<DemoWorkspaceResult>
         position: 2,
         description: "Printer Ink Cartridge",
         product_id: pInk,
-        quantity: 10,
+        quantity: 8 + 2 * i,
         unit_price: 15.2,
         tax_rate: 7.5,
       },
@@ -584,89 +590,9 @@ async function ensureDemoWorkspace(userId: string): Promise<DemoWorkspaceResult>
     }
   }
 
-  // ------------------------------------------ quotes / PO / credit notes
-  const quote1 = await insertOne("quotes", {
-    organization_id: orgId,
-    customer_id: custA,
-    issue_date: today(-6),
-    expiry_date: today(14),
-    status: "sent",
-    notes: "Demo data",
-    created_by: userId,
-  });
-  await insertAll("quote_lines", [
-    {
-      organization_id: orgId,
-      quote_id: String(quote1.id),
-      position: 1,
-      description: "Office Desk 120cm (set of 4)",
-      quantity: 4,
-      unit_price: 169.0,
-      tax_rate: 7.5,
-    },
-  ]);
-  const quote2 = await insertOne("quotes", {
-    organization_id: orgId,
-    customer_id: custB,
-    issue_date: today(-2),
-    expiry_date: today(18),
-    status: "draft",
-    notes: "Demo data",
-    created_by: userId,
-  });
-  await insertAll("quote_lines", [
-    {
-      organization_id: orgId,
-      quote_id: String(quote2.id),
-      position: 1,
-      description: "Ergonomic Office Chair (bulk)",
-      quantity: 10,
-      unit_price: 219.0,
-      tax_rate: 7.5,
-    },
-  ]);
-
-  const po = await insertOne("purchase_orders", {
-    organization_id: orgId,
-    vendor_id: vendorSf,
-    issue_date: today(-4),
-    expected_date: today(10),
-    status: "sent",
-    notes: "Demo data",
-    created_by: userId,
-  });
-  await insertAll("po_lines", [
-    {
-      organization_id: orgId,
-      po_id: String(po.id),
-      position: 1,
-      product_id: pChair,
-      description: "Ergonomic Office Chair",
-      quantity: 10,
-      unit_price: 110.0,
-      tax_rate: 7.5,
-    },
-  ]);
-
-  const creditNote = await insertOne("credit_notes", {
-    organization_id: orgId,
-    customer_id: custA,
-    issue_date: today(-9),
-    status: "issued",
-    reason: "Returned 1 defective stapler (demo)",
-    created_by: userId,
-  });
-  await insertAll("credit_note_lines", [
-    {
-      organization_id: orgId,
-      credit_note_id: String(creditNote.id),
-      position: 1,
-      description: "Heavy-Duty Stapler (return)",
-      quantity: 1,
-      unit_price: 24.9,
-      tax_rate: 7.5,
-    },
-  ]);
+  // ------------------------- quotes / POs / credit notes / vendor payments / team
+  // Shared with the top-up path; see demo-documents.server.ts.
+  await seedDemoDocuments(orgId, userId);
 
   // ------------------------------------------------------ recurring invoice
   await insertOne("recurring_invoices", {

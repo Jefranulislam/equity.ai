@@ -4,10 +4,18 @@ import { convertToModelMessages, streamText, stepCountIs, tool, type UIMessage }
 import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { createCustomAiProvider, createOpenRouterProvider } from "@/lib/ai-gateway";
+import { APP_NAME } from "@/lib/brand";
 
 export const Route = createFileRoute("/api/chat")({
   server: {
     handlers: {
+      // Availability probe used by the Freya page to show a proper
+      // "not configured" state. Reveals only whether a platform key exists.
+      GET: async () =>
+        Response.json(
+          { ok: true, platformKey: Boolean(process.env.AI_API_KEY) },
+          { headers: { "Cache-Control": "no-store" } },
+        ),
       POST: async ({ request }: { request: Request }) => {
         const auth = request.headers.get("authorization") ?? "";
         const token = auth.replace(/^Bearer\s+/i, "");
@@ -180,7 +188,7 @@ export const Route = createFileRoute("/api/chat")({
         const result = streamText({
           model,
           system:
-            "You are Freya, the AI finance analyst inside Equity.AI — an ERP for SMBs. You answer questions about the user's invoices, bills, expenses, inventory, accounting and tax position. Always call a tool to ground your answer in the user's actual data before responding. Format monetary values with the org's currency, keep answers concise, and prefer markdown tables for lists. Today's date is " +
+            "You are Freya, the AI finance analyst inside " + APP_NAME + " — an ERP for SMBs. You answer questions about the user's invoices, bills, expenses, inventory, accounting and tax position. Always call a tool to ground your answer in the user's actual data before responding. Format monetary values with the org's currency, keep answers concise, and prefer markdown tables for lists. Today's date is " +
             new Date().toISOString().slice(0, 10) +
             ".",
           messages: await convertToModelMessages(messages),

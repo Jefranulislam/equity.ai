@@ -20,7 +20,8 @@ The differentiator is **Freya**, a built-in AI finance analyst grounded in your 
 | **Financial reporting** | Profit & Loss, Balance Sheet, Cash Flow; period selector (month/QTD/YTD/last year); CSV export; sales analytics (top customers, top items, trends) |
 | **Expenses** | Categorized expenses with vendor, payment method, and tax |
 | **Tax compliance** | Output vs. input tax, net liability, missing-tax-ID warnings, filing-ready sales/purchase registers with CSV export; per-workspace tax regime (IN-GST, AE-VAT, US-GAAP, …) |
-| **Freya AI analyst (beta)** | Natural-language chat grounded in live data via inspectable tool calls (`financial_summary`, `recent_invoices`, `recent_bills`, `inventory_snapshot`, `tax_summary`) |
+| **Freya AI analyst (beta)** | Natural-language chat grounded in live data via inspectable tool calls (`financial_summary`, `recent_invoices`, `recent_bills`, `inventory_snapshot`, `tax_summary`). Needs a server build (Targets A/B/C) and an AI key; on static hosting the page shows a clear "not available on this deployment" state instead of a broken chat |
+| **No-code branding** | Settings → Branding per workspace (logo upload, brand colour, invoice footer, shown in the sidebar and on invoices/PDFs); product name, tagline and logo via `VITE_APP_*` in `.env` |
 | **Teams & multi-workspace** | Roles owner/admin/accountant/sales/inventory/viewer enforced by database RLS; workspace switcher; every signup gets its own isolated workspace |
 | **Productivity** | ⌘K command palette with live search across invoices/customers/vendors/products; dashboard KPIs; multi-currency (13 currencies) with FX rates |
 | **Responsive UI** | Desktop sidebar, slide-out drawer on tablet/phone, adaptive search, contextual top-bar actions, horizontally scrollable tables |
@@ -69,9 +70,9 @@ Click **Try the demo** on the landing page for one-tap sign-in. The demo login i
 ```
 ├── src/                  Application source (routes, components, lib, integrations)
 ├── supabase/migrations/  Ordered SQL migrations (source of truth for the schema)
-├── database/             schema.sql (generated from migrations: bun run db:schema) + seed.sql (demo data)
+├── database/             schema.sql + upgrade-<version>.sql (generated: bun run db:schema), seed.sql (demo data)
 ├── tests/                Unit tests for pure business helpers (bun test)
-├── scripts/              Build helpers (worker build, static publish, schema generator)
+├── scripts/              Build helpers (worker build, static publish, schema generator, db:verify)
 ├── docs/                 API reference, screenshots
 ├── vercel.json           Static SPA deploy (frozen Bun install + deep-link rewrite)
 ├── HowToSetup.md         Step-by-step install (Supabase + VPS/Docker/Cloudflare)
@@ -79,8 +80,10 @@ Click **Try the demo** on the landing page for one-tap sign-in. The demo login i
 ├── CLAUDE.md             Guide for AI coding tools
 ├── CHANGELOG.md          Version history
 ├── LICENSE-NOTE.md       Licensing terms
-└── .env.example          Configuration template (placeholders only)
+└── .env.example          Configuration template (placeholders only) → copy to .env in this folder
 ```
+
+In the submission archive this tree is the `Project/` folder; the archive root adds copies of the docs, `.env.example`, `docker-compose.yml` and `database/`. The real `.env` always goes in `Project/` (see `HowToSetup.md`, Step 2).
 
 ## Licence note
 

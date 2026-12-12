@@ -10,9 +10,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { pageTitle } from "@/lib/brand";
+import { APP_NAME } from "@/lib/brand";
+import { BrandMark } from "@/components/brand-mark";
 
 export const Route = createFileRoute("/onboarding")({
-  head: () => ({ meta: [{ title: "Welcome — Equity.AI" }] }),
+  head: () => ({ meta: [{ title: pageTitle("Welcome") }] }),
   component: Onboarding,
 });
 
@@ -135,8 +138,7 @@ function Onboarding() {
         <div className="hidden md:flex flex-col justify-between p-10 bg-gradient-to-br from-primary/15 via-accent/10 to-background border-r border-border">
           <div>
             <div className="flex items-center gap-2 mb-12">
-              <div className="size-9 rounded-lg bg-primary text-primary-foreground grid place-items-center font-bold">E</div>
-              <span className="font-bold tracking-tight">Equity.AI</span>
+              <BrandMark size={36} nameClassName="font-bold tracking-tight" />
             </div>
             <h1 className="text-3xl font-bold tracking-tight leading-tight mb-3">
               Welcome aboard.<br />Let's set up your books.
@@ -219,7 +221,7 @@ function Onboarding() {
 
             <Button onClick={create} disabled={saving || !name.trim()} className="mt-3 h-11">
               {saving ? "Creating workspace…" : (
-                <>Enter Equity.AI <ArrowRight className="size-4" /></>
+                <>Enter {APP_NAME} <ArrowRight className="size-4" /></>
               )}
             </Button>
             <p className="text-[11px] text-muted-foreground text-center">

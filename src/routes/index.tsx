@@ -1,10 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import Landing from "@/components/landing";
+import { APP_NAME, APP_TAGLINE } from "@/lib/brand";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Equity.AI — AI-powered ERP & Accounting for SMBs" },
+      { title: `${APP_NAME} — ${APP_TAGLINE}` },
       {
         name: "description",
         content:

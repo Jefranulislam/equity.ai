@@ -13,9 +13,11 @@ import { Plus, Trash2, ArrowRightCircle } from "lucide-react";
 import { toast } from "sonner";
 import { money, fmtDate } from "@/lib/format";
 import { joinById } from "@/lib/relations";
+import { statusTone, canConvertPo } from "@/lib/status-styles";
+import { pageTitle } from "@/lib/brand";
 
 export const Route = createFileRoute("/_authenticated/purchase-orders")({
-  head: () => ({ meta: [{ title: "Purchase Orders — Equity.AI" }] }),
+  head: () => ({ meta: [{ title: pageTitle("Purchase Orders") }] }),
   component: Page,
 });
 
@@ -143,10 +145,10 @@ function Page() {
                   <TableCell>{r.vendor?.name ?? "—"}</TableCell>
                   <TableCell>{fmtDate(r.issue_date)}</TableCell>
                   <TableCell>{fmtDate(r.expected_date)}</TableCell>
-                  <TableCell><span className="capitalize text-xs">{r.status}</span></TableCell>
+                  <TableCell><span className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium capitalize ${statusTone(r.status)}`}>{r.status}</span></TableCell>
                   <TableCell className="text-right font-semibold">{money(r.total, r.currency)}</TableCell>
                   <TableCell className="text-right">
-                    {!r.converted_bill_id && <Button size="sm" variant="ghost" onClick={() => convertToBill(r.id)}><ArrowRightCircle className="size-4 mr-1" />To bill</Button>}
+                    {canConvertPo(r.status, r.converted_bill_id) && <Button size="sm" variant="ghost" onClick={() => convertToBill(r.id)}><ArrowRightCircle className="size-4 mr-1" />To bill</Button>}
                   </TableCell>
                 </TableRow>
               ))}

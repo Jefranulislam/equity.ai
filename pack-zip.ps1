@@ -4,16 +4,19 @@
 # Layout produced (staging folder -> one ZIP):
 #   README.md  HowToSetup.md  CLAUDE.md  CHANGELOG.md  LICENSE-NOTE.md
 #   .env.example  docker-compose.yml
-#   database/schema.sql + database/seed.sql
+#   database/schema.sql, seed.sql, upgrade-<version>.sql   (for the SQL Editor)
 #   docs/*                       (optional documentation)
 #   Project/*                    (full application source, no build artifacts)
+#   Project/database/*           (identical copy, so `bun run db:schema:check`
+#                                 and `bun run db:verify` work inside Project/)
 #
+# The ONE place for the real .env is Project/.env (every target reads it there).
 # Secrets are NEVER included: .env and .dev.vars are excluded and the script
 # fails if any real-credentials file named .env sneaks into the staging tree.
 # ==============================================================================
 
 param(
-  [string]$OutZip = ".\Equity.AI.Submission.V1.0.6.zip"
+  [string]$OutZip = ".\Equity.AI.Submission.V1.0.7.zip"
 )
 
 $ErrorActionPreference = 'Stop'
@@ -26,7 +29,9 @@ try {
   bun test
   if ($LASTEXITCODE -ne 0) { throw "bun test failed - fix tests before packaging" }
   bun run db:schema:check
-  if ($LASTEXITCODE -ne 0) { throw "database/schema.sql is stale - run: bun run db:schema" }
+  if ($LASTEXITCODE -ne 0) { throw "database/*.sql is stale - run: bun run db:schema" }
+  bun run db:verify
+  if ($LASTEXITCODE -ne 0) { throw "db:verify failed - schema/seed/upgrade scripts do not run on a clean database" }
 } finally { Pop-Location }
 
 if (Test-Path $staging) { Remove-Item $staging -Recurse -Force }
@@ -43,9 +48,11 @@ foreach ($f in @('README.md','HowToSetup.md','CLAUDE.md','CHANGELOG.md','LICENSE
   Copy-Top $f
 }
 
-# --- database install + seed --------------------------------------------------
+# --- database install + seed + upgrade ----------------------------------------
+$version = (Get-Content (Join-Path $root 'package.json') -Raw | ConvertFrom-Json).version
+$dbFiles = @('schema.sql', 'seed.sql', "upgrade-$version.sql")
 New-Item -ItemType Directory -Path (Join-Path $staging 'database') | Out-Null
-foreach ($f in @('schema.sql','seed.sql')) {
+foreach ($f in $dbFiles) {
   $src = Join-Path $root "database\$f"
   if (-not (Test-Path $src)) { throw "Missing database\$f - cannot package" }
   Copy-Item $src (Join-Path $staging "database\$f") -Force
@@ -61,24 +68,33 @@ if (Test-Path (Join-Path $root 'docs')) {
 $project = Join-Path $staging 'Project'
 New-Item -ItemType Directory -Path $project | Out-Null
 
-# robocopy /XD dirs: never ship build artifacts, deps, VCS or secrets
+# robocopy /XD dirs: never ship build artifacts, deps, VCS or secrets.
+# database/ IS copied, so Project/ is self-contained for db:schema:check/db:verify.
 robocopy $root $project /E `
-  /XD node_modules dist .tanstack .wrangler .git .github .idea .vscode .claude .package-staging database docs screenshots `
-  /XF .env .env.local .dev.vars *.log audit-prod*.json 51daedb83305ec8bc54176f109051c59.png image.png pack-zip.ps1 *.zip settings.local.json `
+  /XD node_modules dist .tanstack .wrangler .git .github .idea .vscode .claude .package-staging docs screenshots `
+  /XF .env .env.local .dev.vars *.log audit-prod*.json fix_prod_rls.sql 51daedb83305ec8bc54176f109051c59.png image.png pack-zip.ps1 *.zip settings.local.json `
   README.md CLAUDE.md HowToSetup.md CHANGELOG.md LICENSE-NOTE.md docker-compose.yml `
   /NFL /NDL /NJH /NJS
 if ($LASTEXITCODE -ge 8) { throw "robocopy failed on Project (exit $LASTEXITCODE)" }
 
-# keep an .env.example inside Project/ too (Targets A/B run from here)
+# Project/.env.example is the template for the one real config file, Project/.env
 Copy-Item (Join-Path $root '.env.example') (Join-Path $project '.env.example') -Force
+
+# Project/database must be byte-identical to the top-level database/ copy
+foreach ($f in $dbFiles) {
+  $a = Get-FileHash (Join-Path $staging "database\$f")
+  $b = Get-FileHash (Join-Path $project "database\$f")
+  if ($a.Hash -ne $b.Hash) { throw "database\$f differs from Project\database\$f" }
+}
 
 # --- safety checks ------------------------------------------------------------
 $must = @(
   'README.md','HowToSetup.md','CLAUDE.md','CHANGELOG.md','LICENSE-NOTE.md','.env.example',
-  'docker-compose.yml','database\schema.sql','database\seed.sql',
-  'Project\package.json','Project\bun.lock',
+  'docker-compose.yml','database\schema.sql','database\seed.sql',"database\upgrade-$version.sql",
+  'Project\.env.example','Project\database\schema.sql','Project\database\seed.sql',"Project\database\upgrade-$version.sql",
+  'Project\package.json','Project\bun.lock','Project\supabase\migrations',
   'Project\src','Project\wrangler.jsonc','Project\vite.config.ts',
-  'Project\vercel.json','Project\tests','Project\scripts\build-schema.mjs',
+  'Project\vercel.json','Project\tests','Project\scripts\build-schema.mjs','Project\scripts\verify-db.ts',
   'docs\screenshots\dashboard.png'
 )
 foreach ($m in $must) {

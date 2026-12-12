@@ -1,8 +1,12 @@
 # Equity.AI — application container (database is external: your Supabase project).
 #
-# Fill .env FIRST (copy .env.example to .env in this folder), then:
-#   docker compose up -d --build
+# Configuration lives in ONE file: Project/.env (same file every target uses).
+#   cp Project/.env.example Project/.env        # then fill in the Supabase values
+#   docker compose --env-file Project/.env up -d --build
 #   → http://localhost:8787
+#
+# --env-file is required: Compose reads build args (VITE_*) from it, and the
+# env_file entry below passes the server-side values to the running container.
 #
 # Build context is ./Project (the application source folder in this archive).
 # VITE_* variables are injected at IMAGE BUILD time (Vite bakes them into the
@@ -21,6 +25,11 @@ services:
       args:
         VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:-}
         VITE_SUPABASE_PUBLISHABLE_KEY: ${VITE_SUPABASE_PUBLISHABLE_KEY:-}
+        VITE_APP_NAME: ${VITE_APP_NAME:-}
+        VITE_APP_TAGLINE: ${VITE_APP_TAGLINE:-}
+        VITE_APP_LOGO_URL: ${VITE_APP_LOGO_URL:-}
+    env_file:
+      - ./Project/.env
     environment:
       SUPABASE_URL: ${SUPABASE_URL}
       SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY}

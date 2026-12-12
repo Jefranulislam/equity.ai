@@ -13,9 +13,11 @@ import { Plus, Trash2, ArrowRightCircle } from "lucide-react";
 import { toast } from "sonner";
 import { money, fmtDate } from "@/lib/format";
 import { joinById } from "@/lib/relations";
+import { statusTone, effectiveQuoteStatus, canConvertQuote } from "@/lib/status-styles";
+import { pageTitle } from "@/lib/brand";
 
 export const Route = createFileRoute("/_authenticated/quotes")({
-  head: () => ({ meta: [{ title: "Quotes — Equity.AI" }] }),
+  head: () => ({ meta: [{ title: pageTitle("Quotes") }] }),
   component: Page,
 });
 
@@ -176,10 +178,10 @@ function Page() {
                   <TableCell>{r.customer?.billing_name ?? "—"}</TableCell>
                   <TableCell>{fmtDate(r.issue_date)}</TableCell>
                   <TableCell>{fmtDate(r.expiry_date)}</TableCell>
-                  <TableCell><span className="capitalize text-xs">{r.status}</span></TableCell>
+                  <TableCell>{(() => { const st = effectiveQuoteStatus(r.status, r.expiry_date); return <span className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium capitalize ${statusTone(st)}`}>{st}</span>; })()}</TableCell>
                   <TableCell className="text-right font-semibold">{money(r.total, r.currency)}</TableCell>
                   <TableCell className="text-right">
-                    {r.status !== "converted" && <Button size="sm" variant="ghost" onClick={() => convertToInvoice(r.id)}><ArrowRightCircle className="size-4 mr-1" />To invoice</Button>}
+                    {canConvertQuote(effectiveQuoteStatus(r.status, r.expiry_date)) && <Button size="sm" variant="ghost" onClick={() => convertToInvoice(r.id)}><ArrowRightCircle className="size-4 mr-1" />To invoice</Button>}
                   </TableCell>
                 </TableRow>
               ))}

@@ -15,9 +15,11 @@ import { toast } from "sonner";
 import { fmtDate } from "@/lib/format";
 import { useServerFn } from "@tanstack/react-start";
 import { inviteMember } from "@/lib/members.functions";
+import { pageTitle } from "@/lib/brand";
+import { APP_NAME } from "@/lib/brand";
 
 export const Route = createFileRoute("/_authenticated/members")({
-  head: () => ({ meta: [{ title: "Team — Equity.AI" }] }),
+  head: () => ({ meta: [{ title: pageTitle("Team") }] }),
   component: Page,
 });
 
@@ -118,7 +120,7 @@ function Page() {
                     </SelectContent>
                   </Select>
                 </div>
-                <p className="text-xs text-muted-foreground">The user must already have a Equity.AI account. They will gain access immediately.</p>
+                <p className="text-xs text-muted-foreground">The user must already have an account on {APP_NAME}. They will gain access immediately.</p>
               </div>
               <DialogFooter><Button onClick={invite} disabled={saving}>{saving ? "Adding…" : "Add member"}</Button></DialogFooter>
             </DialogContent>

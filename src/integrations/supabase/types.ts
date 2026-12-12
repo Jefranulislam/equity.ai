@@ -987,31 +987,40 @@ export type Database = {
       }
       organizations: {
         Row: {
+          brand_color: string | null
           country: string
           created_at: string
           created_by: string
           currency: string
           id: string
+          invoice_footer: string | null
+          logo_url: string | null
           name: string
           tax_regime: string | null
           updated_at: string
         }
         Insert: {
+          brand_color?: string | null
           country?: string
           created_at?: string
           created_by: string
           currency?: string
           id?: string
+          invoice_footer?: string | null
+          logo_url?: string | null
           name: string
           tax_regime?: string | null
           updated_at?: string
         }
         Update: {
+          brand_color?: string | null
           country?: string
           created_at?: string
           created_by?: string
           currency?: string
           id?: string
+          invoice_footer?: string | null
+          logo_url?: string | null
           name?: string
           tax_regime?: string | null
           updated_at?: string

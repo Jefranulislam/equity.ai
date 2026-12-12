@@ -1,4 +1,5 @@
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
+import { APP_NAME } from "@/lib/brand";
 
 /**
  * Freya's AI provider factory.
@@ -17,7 +18,7 @@ export const createCustomAiProvider = (apiKey: string, baseUrl?: string) =>
     apiKey,
     headers: {
       "HTTP-Referer": "https://equity.ai",
-      "X-Title": "Equity.AI",
+      "X-Title": APP_NAME,
     },
   });
 
@@ -34,6 +35,6 @@ export const createOpenRouterProvider = (apiKey: string) =>
     headers: {
       // Recommended attribution headers from OpenRouter's docs
       "HTTP-Referer": "https://equity.ai",
-      "X-Title": "Equity.AI",
+      "X-Title": APP_NAME,
     },
   });

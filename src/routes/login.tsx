@@ -4,9 +4,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { launchDemo } from "@/lib/demo";
 import { DEMO_ENABLED } from "@/lib/demo-credentials";
 import { toast } from "sonner";
+import { pageTitle } from "@/lib/brand";
+import { APP_NAME } from "@/lib/brand";
+import { BrandMark } from "@/components/brand-mark";
 
 export const Route = createFileRoute("/login")({
-  head: () => ({ meta: [{ title: "Sign in — Equity.AI" }] }),
+  head: () => ({ meta: [{ title: pageTitle("Sign in") }] }),
   component: LoginPage,
 });
 
@@ -59,12 +62,7 @@ function LoginPage() {
     <div className="min-h-screen grid lg:grid-cols-2 bg-background">
       {/* Left brand panel */}
       <div className="hidden lg:flex flex-col justify-between p-12 bg-accent text-accent-foreground relative overflow-hidden">
-        <div className="flex items-center gap-2">
-          <div className="size-7 rounded bg-white/10 flex items-center justify-center">
-            <div className="size-3 rounded-full bg-white" />
-          </div>
-          <span className="font-bold tracking-tight">EQUITY.AI</span>
-        </div>
+        <BrandMark size={28} nameClassName="font-bold tracking-tight" />
         <div className="space-y-6 relative">
           <h1 className="text-4xl font-bold tracking-tight leading-[1.1] text-balance">
             The AI-powered operating system for your finance team.
@@ -78,7 +76,7 @@ function LoginPage() {
             ))}
           </div>
         </div>
-        <div className="text-[11px] text-white/40 uppercase tracking-widest">© Equity.AI — Reference architecture</div>
+        <div className="text-[11px] text-white/40 uppercase tracking-widest">© {APP_NAME}</div>
       </div>
 
       {/* Right form */}

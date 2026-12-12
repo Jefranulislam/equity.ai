@@ -13,9 +13,11 @@ import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { money, fmtDate } from "@/lib/format";
 import { joinById } from "@/lib/relations";
+import { statusTone } from "@/lib/status-styles";
+import { pageTitle } from "@/lib/brand";
 
 export const Route = createFileRoute("/_authenticated/credit-notes")({
-  head: () => ({ meta: [{ title: "Credit Notes — Equity.AI" }] }),
+  head: () => ({ meta: [{ title: pageTitle("Credit Notes") }] }),
   component: Page,
 });
 
@@ -132,7 +134,7 @@ function Page() {
                   <TableCell>{r.customer?.billing_name ?? "—"}</TableCell>
                   <TableCell className="font-mono text-xs">{r.invoice?.invoice_number ?? "—"}</TableCell>
                   <TableCell>{fmtDate(r.issue_date)}</TableCell>
-                  <TableCell><span className="capitalize text-xs">{r.status}</span></TableCell>
+                  <TableCell><span className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium capitalize ${statusTone(r.status)}`}>{r.status}</span></TableCell>
                   <TableCell className="text-right font-semibold">{money(r.total, r.currency)}</TableCell>
                 </TableRow>
               ))}

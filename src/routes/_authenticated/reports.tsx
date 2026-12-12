@@ -7,9 +7,11 @@ import { money, fmtDate } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { pageTitle } from "@/lib/brand";
+import { APP_NAME } from "@/lib/brand";
 
 export const Route = createFileRoute("/_authenticated/reports")({
-  head: () => ({ meta: [{ title: "Reports — Equity.AI" }] }),
+  head: () => ({ meta: [{ title: pageTitle("Reports") }] }),
   component: Reports,
 });
 
@@ -120,7 +122,7 @@ function Reports() {
   const exportCsv = () => {
     if (!pnl || !bs || !cf) return;
     const rows: string[][] = [
-      ["Equity.AI Financial Report"],
+      [`${APP_NAME} Financial Report`],
       ["Workspace", currentOrg?.name ?? ""],
       ["Period", period.label, period.from, period.to],
       [],

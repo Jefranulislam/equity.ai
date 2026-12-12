@@ -10,9 +10,10 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { money, fmtDate, firstOfMonthISO, todayISO } from "@/lib/format";
 import { ShieldCheck, FileSpreadsheet, AlertTriangle } from "lucide-react";
+import { pageTitle } from "@/lib/brand";
 
 export const Route = createFileRoute("/_authenticated/compliance")({
-  head: () => ({ meta: [{ title: "Compliance — Equity.AI" }] }),
+  head: () => ({ meta: [{ title: pageTitle("Compliance") }] }),
   component: CompliancePage,
 });
 

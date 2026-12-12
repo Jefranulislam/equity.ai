@@ -13,9 +13,10 @@ import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { money, fmtDate } from "@/lib/format";
 import { joinById } from "@/lib/relations";
+import { pageTitle } from "@/lib/brand";
 
 export const Route = createFileRoute("/_authenticated/bill-payments")({
-  head: () => ({ meta: [{ title: "Vendor Payments — Equity.AI" }] }),
+  head: () => ({ meta: [{ title: pageTitle("Vendor Payments") }] }),
   component: Page,
 });
 
